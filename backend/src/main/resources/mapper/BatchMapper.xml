@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.BatchMapper">
+    <sql id="batchWhere">
+        <where>
+            <if test="batchNo != null and batchNo != ''">
+                and b.batch_no like concat('%', #{batchNo}, '%')
+            </if>
+            <if test="breed != null and breed != ''">
+                and b.breed like concat('%', #{breed}, '%')
+            </if>
+            <if test="penId != null">
+                and b.initial_pen_id = #{penId}
+            </if>
+            <if test="startDate != null">
+                and b.entry_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                and b.entry_date &lt;= #{endDate}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="PigBatch">
+        select b.id, b.batch_no, b.entry_date, b.breed, b.source, b.initial_pen_id, p.name as initial_pen_name, b.remark
+        from pig_batches b
+        left join pens p on p.id = b.initial_pen_id
+        <include refid="batchWhere"/>
+        order by b.id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*)
+        from pig_batches b
+        left join pens p on p.id = b.initial_pen_id
+        <include refid="batchWhere"/>
+    </select>
+
+    <select id="findById" resultType="PigBatch">
+        select b.id, b.batch_no, b.entry_date, b.breed, b.source, b.initial_pen_id, p.name as initial_pen_name, b.remark
+        from pig_batches b
+        left join pens p on p.id = b.initial_pen_id
+        where b.id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into pig_batches(batch_no, entry_date, breed, source, initial_pen_id, remark)
+        values(#{batchNo}, #{entryDate}, #{breed}, #{source}, #{initialPenId}, #{remark})
+    </insert>
+
+    <update id="update">
+        update pig_batches
+        set batch_no = #{batchNo},
+            entry_date = #{entryDate},
+            breed = #{breed},
+            source = #{source},
+            initial_pen_id = #{initialPenId},
+            remark = #{remark}
+        where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from pig_batches where id = #{id}
+    </delete>
+</mapper>

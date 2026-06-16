@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.ReportMapper">
+    <select id="outboundCost" resultType="OutboundCostRow">
+        select
+            b.batch_no,
+            count(distinct o.id) as outbound_count,
+            coalesce(sum(o.weight), 0) as total_weight,
+            coalesce(sum(o.income), 0) as total_income,
+            coalesce(ie.vaccine_cost, 0) as vaccine_cost,
+            coalesce(oe.other_cost, 0) as other_cost,
+            coalesce(ie.vaccine_cost, 0) + coalesce(oe.other_cost, 0) as total_cost,
+            coalesce(sum(o.income), 0) - coalesce(ie.vaccine_cost, 0) - coalesce(oe.other_cost, 0) as estimated_profit
+        from pig_batches b
+        join pigs p on p.batch_id = b.id
+        join outbound_records o on o.pig_id = p.id
+        left join (
+            select p2.batch_id, sum(e.cost) as vaccine_cost
+            from immunization_events e
+            join pigs p2 on p2.id = e.pig_id
+            group by p2.batch_id
+        ) ie on ie.batch_id = b.id
+        left join (
+            select p3.batch_id, sum(e.cost) as other_cost
+            from other_events e
+            join pigs p3 on p3.id = e.pig_id
+            group by p3.batch_id
+        ) oe on oe.batch_id = b.id
+        <where>
+            <if test="batchNo != null and batchNo != ''">
+                and b.batch_no like concat('%', #{batchNo}, '%')
+            </if>
+            <if test="startDate != null">
+                and o.outbound_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                and o.outbound_date &lt;= #{endDate}
+            </if>
+        </where>
+        group by b.id, b.batch_no, ie.vaccine_cost, oe.other_cost
+        order by max(o.outbound_date) desc, b.id desc
+    </select>
+
+    <select id="dashboardStats" resultType="DashboardStats">
+        select
+            (select count(*) from pigs where status = '在养') as active_pigs,
+            (select count(*) from pigs where status = '已出栏') as outbound_pigs,
+            (select count(*) from pens) as pen_count,
+            (select count(*) from pig_batches) as batch_count,
+            coalesce((select sum(income) from outbound_records where outbound_date &gt;= date_sub(curdate(), interval 30 day)), 0) as month_income,
+            coalesce((select sum(income) from outbound_records where outbound_date &gt;= date_sub(curdate(), interval 30 day)), 0)
+            - coalesce((select sum(cost) from immunization_events where event_date &gt;= date_sub(curdate(), interval 30 day)), 0)
+            - coalesce((select sum(cost) from other_events where event_date &gt;= date_sub(curdate(), interval 30 day)), 0) as month_profit
+    </select>
+</mapper>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.OtherEventMapper">
+    <sql id="otherWhere">
+        <where>
+            <if test="pigId != null">
+                and e.pig_id = #{pigId}
+            </if>
+            <if test="earTag != null and earTag != ''">
+                and p.ear_tag like concat('%', #{earTag}, '%')
+            </if>
+            <if test="eventType != null and eventType != ''">
+                and e.event_type = #{eventType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="OtherEvent">
+        select e.id, e.pig_id, p.ear_tag, e.event_type, e.event_date, e.detail, e.operator, e.cost, e.created_at
+        from other_events e
+        left join pigs p on p.id = e.pig_id
+        <include refid="otherWhere"/>
+        order by e.event_date desc, e.id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*)
+        from other_events e
+        left join pigs p on p.id = e.pig_id
+        <include refid="otherWhere"/>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into other_events(pig_id, event_type, event_date, detail, operator, cost)
+        values(#{pigId}, #{eventType}, #{eventDate}, #{detail}, #{operator}, coalesce(#{cost}, 0))
+    </insert>
+
+    <delete id="delete">
+        delete from other_events where id = #{id}
+    </delete>
+</mapper>

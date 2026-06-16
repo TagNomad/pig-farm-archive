@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.PenMapper">
+    <sql id="penWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and (code like concat('%', #{keyword}, '%') or name like concat('%', #{keyword}, '%') or manager like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="type != null and type != ''">
+                and type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="Pen">
+        select id, code, name, type, capacity, current_count, manager, status, remark, created_at, updated_at
+        from pens
+        <include refid="penWhere"/>
+        order by id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*)
+        from pens
+        <include refid="penWhere"/>
+    </select>
+
+    <select id="findById" resultType="Pen">
+        select id, code, name, type, capacity, current_count, manager, status, remark, created_at, updated_at
+        from pens
+        where id = #{id}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="Pen">
+        select id, code, name, type, capacity, current_count, manager, status, remark, created_at, updated_at
+        from pens
+        where id = #{id}
+        for update
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into pens(code, name, type, capacity, current_count, manager, status, remark)
+        values(#{code}, #{name}, #{type}, #{capacity}, coalesce(#{currentCount}, 0), #{manager}, coalesce(#{status}, 'NORMAL'), #{remark})
+    </insert>
+
+    <update id="update">
+        update pens
+        set code = #{code},
+            name = #{name},
+            type = #{type},
+            capacity = #{capacity},
+            current_count = #{currentCount},
+            manager = #{manager},
+            status = #{status},
+            remark = #{remark}
+        where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from pens where id = #{id}
+    </delete>
+
+    <update id="increaseCount">
+        update pens
+        set current_count = current_count + #{delta}
+        where id = #{id}
+    </update>
+
+    <update id="decreaseCount">
+        update pens
+        set current_count = greatest(current_count - #{delta}, 0)
+        where id = #{id}
+    </update>
+</mapper>

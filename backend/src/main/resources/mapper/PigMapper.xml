@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.PigMapper">
+    <sql id="pigWhere">
+        <where>
+            <if test="earTag != null and earTag != ''">
+                and p.ear_tag like concat('%', #{earTag}, '%')
+            </if>
+            <if test="batchId != null">
+                and p.batch_id = #{batchId}
+            </if>
+            <if test="penId != null">
+                and p.current_pen_id = #{penId}
+            </if>
+            <if test="status != null and status != ''">
+                and p.status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="Pig">
+        select p.id, p.ear_tag, p.gender, p.birth_date, p.breed, p.father_line, p.mother_line,
+               p.batch_id, b.batch_no, p.current_pen_id, pe.name as current_pen_name,
+               p.status, p.created_at, p.updated_at
+        from pigs p
+        left join pig_batches b on b.id = p.batch_id
+        left join pens pe on pe.id = p.current_pen_id
+        <include refid="pigWhere"/>
+        order by p.id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*)
+        from pigs p
+        left join pig_batches b on b.id = p.batch_id
+        left join pens pe on pe.id = p.current_pen_id
+        <include refid="pigWhere"/>
+    </select>
+
+    <select id="findById" resultType="Pig">
+        select p.id, p.ear_tag, p.gender, p.birth_date, p.breed, p.father_line, p.mother_line,
+               p.batch_id, b.batch_no, p.current_pen_id, pe.name as current_pen_name,
+               p.status, p.created_at, p.updated_at
+        from pigs p
+        left join pig_batches b on b.id = p.batch_id
+        left join pens pe on pe.id = p.current_pen_id
+        where p.id = #{id}
+    </select>
+
+    <select id="findByEarTag" resultType="Pig">
+        select id, ear_tag, gender, birth_date, breed, father_line, mother_line, batch_id, current_pen_id, status, created_at, updated_at
+        from pigs
+        where ear_tag = #{earTag}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into pigs(ear_tag, gender, birth_date, breed, father_line, mother_line, batch_id, current_pen_id, status)
+        values(#{earTag}, #{gender}, #{birthDate}, #{breed}, #{fatherLine}, #{motherLine}, #{batchId}, #{currentPenId}, coalesce(#{status}, '在养'))
+    </insert>
+
+    <update id="update">
+        update pigs
+        set ear_tag = #{earTag},
+            gender = #{gender},
+            birth_date = #{birthDate},
+            breed = #{breed},
+            father_line = #{fatherLine},
+            mother_line = #{motherLine},
+            batch_id = #{batchId},
+            current_pen_id = #{currentPenId},
+            status = #{status}
+        where id = #{id}
+    </update>
+
+    <update id="updatePen">
+        update pigs
+        set current_pen_id = #{penId}
+        where id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        update pigs
+        set status = #{status}
+        where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from pigs where id = #{id}
+    </delete>
+</mapper>

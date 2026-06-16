@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.CatalogItemMapper">
+    <sql id="itemWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                and (name like concat('%', #{keyword}, '%') or manufacturer like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="itemType != null and itemType != ''">
+                and item_type = #{itemType}
+            </if>
+            <if test="enabled != null">
+                and enabled = #{enabled}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="CatalogItem">
+        select id, item_type, name, specification, manufacturer, usage_method, unit_price, enabled
+        from catalog_items
+        <include refid="itemWhere"/>
+        order by id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*) from catalog_items
+        <include refid="itemWhere"/>
+    </select>
+
+    <select id="findById" resultType="CatalogItem">
+        select id, item_type, name, specification, manufacturer, usage_method, unit_price, enabled
+        from catalog_items
+        where id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into catalog_items(item_type, name, specification, manufacturer, usage_method, unit_price, enabled)
+        values(#{itemType}, #{name}, #{specification}, #{manufacturer}, #{usageMethod}, coalesce(#{unitPrice}, 0), coalesce(#{enabled}, true))
+    </insert>
+
+    <update id="update">
+        update catalog_items
+        set item_type = #{itemType},
+            name = #{name},
+            specification = #{specification},
+            manufacturer = #{manufacturer},
+            usage_method = #{usageMethod},
+            unit_price = #{unitPrice},
+            enabled = #{enabled}
+        where id = #{id}
+    </update>
+
+    <delete id="delete">
+        delete from catalog_items where id = #{id}
+    </delete>
+</mapper>

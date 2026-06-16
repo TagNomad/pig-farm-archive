@@ -1,0 +1,25 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: pig-farm-archive
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${PIG_DB_URL:jdbc:mysql://127.0.0.1:3306/pig_farm_archive?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-aliases-package: com.example.pigfarm.domain,com.example.pigfarm.dto
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: null
+
+app:
+  auth:
+    token-hours: 12

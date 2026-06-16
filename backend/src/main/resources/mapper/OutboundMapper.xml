@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.pigfarm.mapper.OutboundMapper">
+    <sql id="outboundWhere">
+        <where>
+            <if test="earTag != null and earTag != ''">
+                and p.ear_tag like concat('%', #{earTag}, '%')
+            </if>
+            <if test="outboundType != null and outboundType != ''">
+                and o.outbound_type = #{outboundType}
+            </if>
+        </where>
+    </sql>
+
+    <select id="list" resultType="OutboundRecord">
+        select o.id, o.pig_id, p.ear_tag, o.outbound_date, o.outbound_type, o.weight,
+               o.sale_price, o.destination, o.income, o.operator, o.created_at
+        from outbound_records o
+        left join pigs p on p.id = o.pig_id
+        <include refid="outboundWhere"/>
+        order by o.outbound_date desc, o.id desc
+        limit #{offset}, #{size}
+    </select>
+
+    <select id="count" resultType="long">
+        select count(*)
+        from outbound_records o
+        left join pigs p on p.id = o.pig_id
+        <include refid="outboundWhere"/>
+    </select>
+
+    <select id="findByPigId" resultType="OutboundRecord">
+        select id, pig_id, outbound_date, outbound_type, weight, sale_price, destination, income, operator, created_at
+        from outbound_records
+        where pig_id = #{pigId}
+        limit 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into outbound_records(pig_id, outbound_date, outbound_type, weight, sale_price, destination, income, operator)
+        values(#{pigId}, #{outboundDate}, #{outboundType}, #{weight}, #{salePrice}, #{destination}, #{income}, #{operator})
+    </insert>
+
+    <delete id="delete">
+        delete from outbound_records where id = #{id}
+    </delete>
+</mapper>
